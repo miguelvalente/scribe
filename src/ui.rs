@@ -79,19 +79,18 @@ fn draw_typing(frame: &mut Frame, app: &App) {
         let mut spans: Vec<Span<'static>> = Vec::with_capacity(line.end - line.start + 2);
         for idx in line.start..line.end {
             let ch = app.typer.chars[idx];
-            let (display, style) = if idx < app.typer.cursor {
+            let style = if idx < app.typer.cursor {
                 if app.typer.mistakes.contains(&idx) {
-                    let glyph = if ch == ' ' { '·' } else { ch };
-                    (glyph.to_string(), style_mistake)
+                    style_mistake
                 } else {
-                    (ch.to_string(), style_correct)
+                    style_correct
                 }
             } else if idx == app.typer.cursor {
-                (ch.to_string(), style_cursor)
+                style_cursor
             } else {
-                (ch.to_string(), style_to_enter)
+                style_to_enter
             };
-            spans.push(Span::styled(display, style));
+            spans.push(Span::styled(ch.to_string(), style));
         }
 
         if line.ends_paragraph {
@@ -253,9 +252,10 @@ fn draw_book_picker(frame: &mut Frame, app: &App) {
     } else {
         format!("[{}-{}:{}]", win_start + 1, win_end, total)
     };
-    let header_pad = width.saturating_sub(9 + range_label.len());
+    let name = "  scribe";
+    let header_pad = width.saturating_sub(name.len() + range_label.len());
     lines.push(Line::from(vec![
-        Span::styled("  tapioca", faint_green),
+        Span::styled(name, faint_green),
         Span::raw(" ".repeat(header_pad)),
         Span::styled(range_label, dim),
     ]));

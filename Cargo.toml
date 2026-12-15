@@ -1,5 +1,5 @@
 [package]
-name = "tapioca"
+name = "scribe"
 version = "0.1.0"
 edition = "2024"
 description = "Cozy, typioca-styled terminal book typer backed by Entertrained"

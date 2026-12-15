@@ -41,11 +41,11 @@ impl ParagraphTyper {
             return TypeAction::Noop;
         }
         let expected = self.chars[self.cursor];
-        let matches = ch == expected || ch.to_lowercase().eq(expected.to_lowercase());
-        if !matches {
+        // The text determines when a word ends, even if the space was mistyped.
+        if expected.is_whitespace() {
+            self.mistakes.clear();
+        } else if ch != expected && !ch.to_lowercase().eq(expected.to_lowercase()) {
             self.mistakes.insert(self.cursor);
-        } else {
-            self.mistakes.remove(&self.cursor);
         }
         self.cursor += 1;
         TypeAction::Updated
@@ -53,6 +53,7 @@ impl ParagraphTyper {
 
     pub fn press_enter(&mut self) -> TypeAction {
         if self.is_at_end() {
+            self.mistakes.clear();
             TypeAction::AdvanceParagraph
         } else {
             TypeAction::Noop
@@ -253,6 +254,45 @@ mod tests {
         assert_eq!(t.type_char('!'), TypeAction::Updated);
         assert!(t.is_at_end());
         assert_eq!(t.press_enter(), TypeAction::AdvanceParagraph);
+    }
+
+    #[test]
+    fn mistakes_clear_when_crossing_a_word_boundary() {
+        let mut t = ParagraphTyper::new("one, two", 0);
+        for ch in "oxe!".chars() {
+            t.type_char(ch);
+        }
+        assert_eq!(t.mistakes, BTreeSet::from([1, 3]));
+        t.type_char(' ');
+        assert_eq!(t.cursor, 5);
+        assert!(t.mistakes.is_empty());
+
+        t.backspace();
+        assert!(t.mistakes.is_empty());
+        t.type_char(' ');
+        t.type_char('x');
+        assert_eq!(t.mistakes, BTreeSet::from([5]));
+    }
+
+    #[test]
+    fn mistyped_spaces_follow_the_source_text() {
+        let mut t = ParagraphTyper::new("hi there", 0);
+        t.type_char('h');
+        t.type_char(' ');
+        assert!(t.mistakes.contains(&1));
+        t.type_char('x');
+        assert!(t.mistakes.is_empty());
+    }
+
+    #[test]
+    fn enter_only_clears_the_last_word_at_paragraph_end() {
+        let mut t = ParagraphTyper::new("hi", 0);
+        t.type_char('x');
+        assert_eq!(t.press_enter(), TypeAction::Noop);
+        assert!(t.mistakes.contains(&0));
+        t.type_char('i');
+        assert_eq!(t.press_enter(), TypeAction::AdvanceParagraph);
+        assert!(t.mistakes.is_empty());
     }
 
     #[test]

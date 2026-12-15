@@ -103,7 +103,7 @@ impl Library {
         let agent = ureq::AgentBuilder::new()
             .timeout_connect(Duration::from_secs(10))
             .timeout_read(Duration::from_secs(25))
-            .user_agent("tapioca/0.1 (terminal book typer)")
+            .user_agent("scribe/0.1 (terminal book typer)")
             .build();
         Ok(Self {
             data_dir,

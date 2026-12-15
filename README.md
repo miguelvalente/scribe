@@ -1,19 +1,27 @@
-# tapioca
+# scribe
 
-A cozy, distraction-free terminal book typer in the style of [typioca](https://github.com/bloznelis/typioca), pulling books from [Entertrained](https://entertrained.app).
+Type your way through a book in the terminal. Press `Esc` to save and quit. Run `scribe` again to pick up at the same character.
 
-No WPM counters, no timers, no visible menu—just centered prose using your terminal's own color theme. Close it anytime, reopen it later, and you're back on the exact character where you stopped.
+The line you're typing stays in the middle of the screen as the book scrolls past. There's no clock or speed score. Uppercase and lowercase both count. Mistakes show in red until you move past the word or press `Enter` at the end of the paragraph.
+
+## Install
+
+With Rust and Cargo installed, run this from the repository root.
+
+```sh
+cargo install --path .
+```
 
 ## Usage
 
 ```bash
-tapioca                     # open straight into your current book & exact spot
-tapioca --book <book-id>    # open a specific Entertrained book
-tapioca --prefetch [id]     # cache a book offline (defaults to Meditations)
-tapioca --list              # list available Entertrained books
+scribe                      # open straight into your current book & exact spot
+scribe --book <book-id>     # open a specific Entertrained book
+scribe --prefetch [id]      # cache a book offline (defaults to Meditations)
+scribe --list               # list available Entertrained books
 ```
 
-Starts with **Meditations** by Marcus Aurelius by default.
+Your first book is **Meditations** by Marcus Aurelius. Press `Ctrl+B` to choose another.
 
 ## Hidden Shortcuts
 
@@ -33,7 +41,11 @@ Inside the book picker: type to filter by title or author, `↑`/`↓` (or `Ctrl
 
 ## Data & Cache
 
-Saved under `~/.local/share/tapioca/`:
+On Linux, scribe saves your library in `~/.local/share/scribe/` by default.
 - `state.json` — active book and per-book bookmarks (chapter, paragraph, character)
 - `index.json` — cached Entertrained catalog
 - `books/<book-id>/` — cached book metadata and chapters (works offline once fetched)
+
+## Credits
+
+[typioca](https://github.com/bloznelis/typioca) inspired the typing interface. [Entertrained](https://entertrained.app) provides the book catalog and chapter text.

@@ -22,19 +22,19 @@ use std::time::Duration;
 fn data_dir() -> PathBuf {
     dirs::data_local_dir()
         .unwrap_or_else(|| PathBuf::from("."))
-        .join("tapioca")
+        .join("scribe")
 }
 
 fn print_help() {
     println!(
-        "tapioca — cozy terminal book typer (Entertrained library, typioca style)
+        "scribe — cozy terminal book typer (Entertrained library, typioca style)
 
 USAGE:
-  tapioca                     Open straight into your current book & exact spot
-  tapioca --book <book-id>    Switch to a book by Entertrained ID and start typing
-  tapioca --prefetch [id]     Download & cache a book offline (default: Meditations)
-  tapioca --list              List available Entertrained books
-  tapioca --help              Show this help
+  scribe                      Open straight into your current book & exact spot
+  scribe --book <book-id>     Switch to a book by Entertrained ID and start typing
+  scribe --prefetch [id]      Download & cache a book offline (default: Meditations)
+  scribe --list               List available Entertrained books
+  scribe --help               Show this help
 
 HIDDEN SHORTCUTS (no visible menu while typing):
   Esc / Ctrl+Q / Ctrl+C       Save your exact spot and quit
@@ -96,14 +96,14 @@ fn main() -> Result<()> {
         idx += 1;
     }
 
-    let mut app = App::new(dir, override_book).context("failed to initialize tapioca")?;
+    let mut app = App::new(dir, override_book).context("failed to initialize scribe")?;
     run_tui(&mut app)
 }
 
 fn run_tui(app: &mut App) -> Result<()> {
     enable_raw_mode()?;
     let mut stdout = io::stdout();
-    execute!(stdout, EnterAlternateScreen, SetTitle("tapioca"))?;
+    execute!(stdout, EnterAlternateScreen, SetTitle("scribe"))?;
     let backend = CrosstermBackend::new(stdout);
     let mut terminal = Terminal::new(backend)?;
     terminal.clear()?;
