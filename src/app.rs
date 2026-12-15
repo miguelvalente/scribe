@@ -96,10 +96,6 @@ impl App {
         self.book.chapter_title(&self.chapter_id)
     }
 
-    pub fn next_paragraph_preview(&self) -> Option<&str> {
-        self.paragraphs.get(self.paragraph_idx + 1).map(String::as_str)
-    }
-
     pub fn compute_chars_done(&self) -> u64 {
         let typeable = self.book.typeable_chapters();
         let mut total = 0u64;
