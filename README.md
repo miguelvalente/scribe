@@ -1,31 +1,18 @@
-<h1 align="center"><img src="public/logo.png" width="240" alt="scribe"></h1>
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="public/logo.png">
+    <img src="public/logo.svg" width="240" alt="scribe">
+  </picture>
+</h1>
 
-Type your way through a book in the terminal. Press `Esc` to save and quit. Run `scribe` again to pick up at the same character.
+They say you remember more from reading a book than from listening to a podcast or watching a video. By that logic, the best way to remember a book is to type the whole thing yourself.
 
-The line you're typing stays in the middle of the screen as the book scrolls past. There's no clock or speed score. Uppercase and lowercase both count. Mistakes show in red until you move past the word or press `Enter` at the end of the paragraph.
+Run `scribe` in your terminal and start typing. It opens *Meditations* by Marcus Aurelius. Press `Ctrl+B` to pick another book.
 
-## Install
+Press `Esc` when you’ve had enough. Next time, you’ll pick up at the exact character where you stopped.
 
-With Rust and Cargo installed, run this from the repository root.
-
-```sh
-cargo install --path .
-```
-
-## Usage
-
-```bash
-scribe                      # open straight into your current book & exact spot
-scribe --book <book-id>     # open a specific Entertrained book
-scribe --prefetch [id]      # cache a book offline (defaults to Meditations)
-scribe --list               # list available Entertrained books
-```
-
-Your first book is **Meditations** by Marcus Aurelius. Press `Ctrl+B` to choose another.
-
-## Hidden Shortcuts
-
-Nothing is shown on the typing screen. Use these whenever you want to pause, switch books, or jump chapters:
+<details>
+<summary>Shortcuts and commands</summary>
 
 | Shortcut | Action |
 | --- | --- |
@@ -37,14 +24,16 @@ Nothing is shown on the typing screen. Use these whenever you want to pause, swi
 | `Ctrl+U` | Restart current paragraph |
 | `Enter` | Advance to the next paragraph at `↵` |
 
-Inside the book picker: type to filter by title or author, `↑`/`↓` (or `Ctrl+P`/`Ctrl+N`) to move, `Enter` to switch books (each book keeps its own bookmark), `Ctrl+R` to refresh the Entertrained catalog online, `Esc` to return to typing.
+In the book picker, type a title or author. Move with `↑` and `↓` or `Ctrl+P` and `Ctrl+N`. Press `Enter` to open a book, `Ctrl+R` to refresh the catalog, or `Esc` to go back. Each book keeps its own bookmark.
 
-## Data & Cache
+```bash
+scribe                      # open straight into your current book & exact spot
+scribe --book <book-id>     # open a specific Entertrained book
+scribe --prefetch [id]      # cache a book offline (defaults to Meditations)
+scribe --list               # list available Entertrained books
+```
 
-On Linux, scribe saves your library in `~/.local/share/scribe/` by default.
-- `state.json` — active book and per-book bookmarks (chapter, paragraph, character)
-- `index.json` — cached Entertrained catalog
-- `books/<book-id>/` — cached book metadata and chapters (works offline once fetched)
+</details>
 
 ## Credits
 
