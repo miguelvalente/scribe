@@ -1,4 +1,4 @@
-# scribe
+<h1 align="center"><img src="public/logo.png" width="240" alt="scribe"></h1>
 
 Type your way through a book in the terminal. Press `Esc` to save and quit. Run `scribe` again to pick up at the same character.
 
