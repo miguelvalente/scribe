@@ -41,7 +41,8 @@ impl ParagraphTyper {
             return TypeAction::Noop;
         }
         let expected = self.chars[self.cursor];
-        if ch != expected {
+        let matches = ch == expected || ch.to_lowercase().eq(expected.to_lowercase());
+        if !matches {
             self.mistakes.insert(self.cursor);
         } else {
             self.mistakes.remove(&self.cursor);
@@ -252,5 +253,18 @@ mod tests {
         assert_eq!(t.type_char('!'), TypeAction::Updated);
         assert!(t.is_at_end());
         assert_eq!(t.press_enter(), TypeAction::AdvanceParagraph);
+    }
+
+    #[test]
+    fn typing_is_case_insensitive() {
+        let mut t = ParagraphTyper::new("From", 0);
+        assert_eq!(t.type_char('f'), TypeAction::Updated);
+        assert_eq!(t.type_char('R'), TypeAction::Updated);
+        assert_eq!(t.type_char('o'), TypeAction::Updated);
+        assert_eq!(t.type_char('x'), TypeAction::Updated);
+        assert!(!t.mistakes.contains(&0));
+        assert!(!t.mistakes.contains(&1));
+        assert!(!t.mistakes.contains(&2));
+        assert!(t.mistakes.contains(&3));
     }
 }
