@@ -1,5 +1,5 @@
 use crate::app::{App, Mode};
-use crate::typing::{find_cursor_line, wrap_paragraph};
+use crate::typing::{WrappedLine, find_cursor_line, wrap_paragraph};
 use ratatui::Frame;
 use ratatui::layout::Rect;
 use ratatui::style::{Color, Modifier, Style};
@@ -9,16 +9,78 @@ use ratatui::widgets::Paragraph;
 const MAX_TEXT_WIDTH: usize = 58;
 const MIN_TEXT_WIDTH: usize = 24;
 
-pub fn draw(frame: &mut Frame, app: &App) {
+struct LayoutParagraph {
+    first_row: usize,
+    chars: Vec<char>,
+    lines: Vec<WrappedLine>,
+}
+
+/// The center of the reading window is independent of the saved typing cursor.
+#[derive(Default)]
+pub struct ReadingView {
+    book_id: String,
+    chapter_id: String,
+    width: usize,
+    paragraphs: Vec<LayoutParagraph>,
+    last_row: usize,
+    cursor_row: usize,
+    reading_row: Option<usize>,
+}
+
+impl ReadingView {
+    fn layout(&mut self, app: &App, width: usize) {
+        if self.width != width || self.book_id != app.book.id || self.chapter_id != app.chapter_id {
+            self.width = width;
+            self.book_id.clone_from(&app.book.id);
+            self.chapter_id.clone_from(&app.chapter_id);
+            self.follow_cursor();
+            self.paragraphs.clear();
+            let mut first_row = 0;
+            // The typer still has an empty paragraph (↵) in an empty chapter.
+            for idx in 0..app.paragraphs.len().max(1) {
+                let text = app.paragraphs.get(idx).map_or("", String::as_str);
+                let chars: Vec<_> = text.chars().collect();
+                let lines = wrap_paragraph(&chars, width);
+                self.last_row = first_row + lines.len() - 1;
+                self.paragraphs.push(LayoutParagraph {
+                    first_row,
+                    chars,
+                    lines,
+                });
+                first_row = self.last_row + 2; // One blank row between paragraphs.
+            }
+        }
+        let active = &self.paragraphs[app.paragraph_idx];
+        self.cursor_row = active.first_row + find_cursor_line(&active.lines, app.typer.cursor);
+    }
+
+    fn center(&self) -> usize {
+        self.reading_row.unwrap_or(self.cursor_row)
+    }
+
+    pub fn scroll(&mut self, lines: isize) {
+        self.reading_row = Some(
+            self.center()
+                .saturating_add_signed(lines)
+                .min(self.last_row),
+        );
+    }
+
+    pub fn follow_cursor(&mut self) {
+        self.reading_row = None;
+    }
+}
+
+pub fn draw(frame: &mut Frame, app: &App, view: &mut ReadingView) {
     match app.mode {
-        Mode::Typing => draw_typing(frame, app),
+        Mode::Typing => draw_typing(frame, app, view),
         Mode::BookFinished => draw_finished(frame, app),
         Mode::BookPicker => draw_book_picker(frame, app),
         Mode::ChapterPicker => draw_chapter_picker(frame, app),
     }
 }
 
-fn draw_typing(frame: &mut Frame, app: &App) {
+fn draw_typing(frame: &mut Frame, app: &App, view: &mut ReadingView) {
     let area = frame.area();
     let term_w = area.width as usize;
     let term_h = area.height as usize;
@@ -64,18 +126,14 @@ fn draw_typing(frame: &mut Frame, app: &App) {
     }
     let view_height = (view_bottom - view_top) as usize;
 
-    // Lock the cursor line to the exact vertical center of the terminal
-    let terminal_center_y = area.y + area.height / 2;
-    let cursor_row = terminal_center_y
-        .clamp(view_top, view_bottom - 1)
-        .saturating_sub(view_top) as usize;
-    let lines_above_needed = cursor_row;
-    let lines_below_needed = view_height.saturating_sub(cursor_row + 1);
+    view.layout(app, wrap_width);
+    let center_y = (area.y + area.height / 2).clamp(view_top, view_bottom - 1);
+    let above = (center_y - view_top) as usize;
+    let first = view.center().saturating_sub(above);
+    let padding = above.saturating_sub(view.center());
+    let end = first + view_height - padding;
 
-    let wrapped = wrap_paragraph(&app.typer.chars, wrap_width);
-    let cursor_line_idx = find_cursor_line(&wrapped, app.typer.cursor);
-
-    let render_active_line = |line: &crate::typing::WrappedLine| -> Line<'static> {
+    let render_active_line = |line: &WrappedLine| -> Line<'static> {
         let mut spans: Vec<Span<'static>> = Vec::with_capacity(line.end - line.start + 2);
         for idx in line.start..line.end {
             let ch = app.typer.chars[idx];
@@ -106,82 +164,34 @@ fn draw_typing(frame: &mut Frame, app: &App) {
         Line::from(spans)
     };
 
-    // 1. Collect lines above the cursor (in reverse order, then flip)
-    let mut above_rev: Vec<Line<'static>> = Vec::with_capacity(lines_above_needed);
-    for line in wrapped[..cursor_line_idx].iter().rev() {
-        if above_rev.len() >= lines_above_needed {
+    // Only render visible rows, leaving paragraph gaps and margins blank.
+    let mut all_lines = vec![Line::default(); view_height];
+    let start = view
+        .paragraphs
+        .partition_point(|p| p.first_row + p.lines.len() <= first);
+    for (idx, p) in view.paragraphs.iter().enumerate().skip(start) {
+        if p.first_row >= end {
             break;
         }
-        above_rev.push(render_active_line(line));
-    }
-
-    let mut prev_p = app.paragraph_idx;
-    while above_rev.len() < lines_above_needed && prev_p > 0 {
-        prev_p -= 1;
-        above_rev.push(Line::default());
-        if above_rev.len() >= lines_above_needed {
-            break;
+        let from = first.saturating_sub(p.first_row);
+        let to = (end - p.first_row).min(p.lines.len());
+        for row in from..to {
+            let line = &p.lines[row];
+            all_lines[padding + (p.first_row + row - first)] = if idx == app.paragraph_idx {
+                render_active_line(line)
+            } else {
+                let style = if idx < app.paragraph_idx {
+                    style_correct
+                } else {
+                    style_to_enter
+                };
+                let mut text: String = p.chars[line.start..line.end].iter().collect();
+                if line.ends_paragraph {
+                    text.push_str(" ↵");
+                }
+                Line::from(Span::styled(text, style))
+            };
         }
-        let p_chars: Vec<char> = app.paragraphs[prev_p].chars().collect();
-        let p_wrapped = wrap_paragraph(&p_chars, wrap_width);
-        for line in p_wrapped.iter().rev() {
-            if above_rev.len() >= lines_above_needed {
-                break;
-            }
-            let text: String = p_chars[line.start..line.end].iter().collect();
-            let mut spans = vec![Span::styled(text, style_correct)];
-            if line.ends_paragraph {
-                spans.push(Span::styled(" ↵", style_correct));
-            }
-            above_rev.push(Line::from(spans));
-        }
-    }
-
-    let mut all_lines: Vec<Line<'static>> = Vec::with_capacity(view_height);
-    let top_pad = lines_above_needed.saturating_sub(above_rev.len());
-    for _ in 0..top_pad {
-        all_lines.push(Line::default());
-    }
-    above_rev.reverse();
-    all_lines.extend(above_rev);
-
-    // 2. Cursor line (always dead center vertically)
-    if let Some(cur_line) = wrapped.get(cursor_line_idx) {
-        all_lines.push(render_active_line(cur_line));
-    }
-
-    // 3. Collect lines below the cursor (rest of current paragraph + upcoming paragraphs)
-    let mut below_count = 0usize;
-    for line in wrapped.iter().skip(cursor_line_idx + 1) {
-        if below_count >= lines_below_needed {
-            break;
-        }
-        all_lines.push(render_active_line(line));
-        below_count += 1;
-    }
-
-    let mut next_p = app.paragraph_idx + 1;
-    while below_count < lines_below_needed && next_p < app.paragraphs.len() {
-        all_lines.push(Line::default());
-        below_count += 1;
-        if below_count >= lines_below_needed {
-            break;
-        }
-        let p_chars: Vec<char> = app.paragraphs[next_p].chars().collect();
-        let p_wrapped = wrap_paragraph(&p_chars, wrap_width);
-        for line in &p_wrapped {
-            if below_count >= lines_below_needed {
-                break;
-            }
-            let text: String = p_chars[line.start..line.end].iter().collect();
-            let mut spans = vec![Span::styled(text, style_to_enter)];
-            if line.ends_paragraph {
-                spans.push(Span::styled(" ↵", style_to_enter));
-            }
-            all_lines.push(Line::from(spans));
-            below_count += 1;
-        }
-        next_p += 1;
     }
 
     frame.render_widget(
