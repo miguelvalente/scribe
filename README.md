@@ -1,11 +1,14 @@
-<h1 align="center">
+<p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="public/logo.png">
-    <img src="public/logo.svg" width="240" alt="scribe">
+    <source media="(prefers-color-scheme: dark)" srcset="public/logo-dark.svg">
+    <img src="public/logo.svg" width="152" alt="scribe">
   </picture>
-</h1>
+</p>
 
-They say you remember more from reading a book than from listening to a podcast or watching a video. By that logic, the best way to remember a book is to type the whole thing yourself.
+<p align="center">
+  They say you remember more from reading a book than from listening to a podcast or watching a video.<br>
+  By that logic, the best way to remember a book is to type the whole thing yourself.
+</p>
 
 [![Typing Meditations, quitting with Esc, and resuming at the same character](public/demo.gif)](public/demo.mp4?raw=true)
 
