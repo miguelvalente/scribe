@@ -45,12 +45,12 @@ fn draw_typing(frame: &mut Frame, app: &App) {
         let header_text = format!("{} · {}", app.book.title, app.current_chapter_title());
         rendered_lines.push(Line::from(Span::styled(
             truncate_chars(&header_text, wrap_width),
-            Style::default().add_modifier(Modifier::DIM),
+            Style::default().fg(Color::Cyan).add_modifier(Modifier::DIM),
         )));
         rendered_lines.push(Line::default());
     }
 
-    let style_correct = Style::default();
+    let style_correct = Style::default().fg(Color::Green);
     let style_to_enter = Style::default().add_modifier(Modifier::DIM);
     let style_mistake = Style::default()
         .fg(Color::Red)
